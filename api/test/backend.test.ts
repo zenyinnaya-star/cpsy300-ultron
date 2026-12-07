@@ -1,7 +1,7 @@
-// CPSY 300 Team Project, Phase 2 — GIVEN CODE. Copy this file into your repository exactly where the starter
+// CPSY 300 Team Project, Phase 3 — GIVEN CODE. Copy this file into your repository exactly where the starter
 // zip puts it. You may change it, but explain any change in your report.
 
-// Tests for the Phase 2 back end, run with:  npm test
+// Tests for the Phase 2 and Phase 3 back end, run with:  npm test
 // They use an in-memory store instead of Cosmos DB, and fake trigger inputs instead of Azure.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,6 +13,7 @@ import { MemoryStore, setStore } from "../src/lib/store";
 import { processCsv } from "../src/functions/processCsv";
 import { getInsights, searchRecipes, listReviews } from "../src/functions/api";
 import { storeReview, toReview } from "../src/functions/storeReview";
+import { setAnalyser, LanguageError } from "../src/lib/language";
 
 const csv = readFileSync(path.join(__dirname, "..", "..", "test", "All_Diets.csv"), "utf8");
 const ctx = (fn: string, meta: Record<string, unknown> = {}) =>
@@ -112,6 +113,7 @@ test("the read API: insights, search with filter + keyword + pages, 404 before a
 test("reviews: stored from the queue once, bad ones rejected, latest first", async () => {
   const store = new MemoryStore();
   setStore(store);
+  setAnalyser(async () => ({ sentiment: "positive", scores: { positive: 0.9, neutral: 0.08, negative: 0.02 }, keyPhrases: ["egg cups"] }));
   const msg = (o: object) => Buffer.from(JSON.stringify(o));
   await storeReview(msg({ recipeId: "abc", recipeName: "Egg Cups", diet: "keto", rating: 5, comment: " Great ", createdAt: "2026-11-05T10:00:00Z" }), ctx("storeReview", { messageId: "m1", deliveryCount: 1 }));
   await storeReview(msg({ recipeId: "abc", recipeName: "Egg Cups", diet: "keto", rating: 5, comment: " Great ", createdAt: "2026-11-05T10:00:00Z" }), ctx("storeReview", { messageId: "m1", deliveryCount: 2 }));
@@ -127,6 +129,43 @@ test("reviews: stored from the queue once, bad ones rejected, latest first", asy
   assert.deepEqual(list.map((r) => r.id), ["m2", "m1"]);
   const one = await listReviews(new HttpRequest({ method: "GET", url: "http://localhost/api/reviews?recipeId=abc" }), ctx("reviews"));
   assert.equal((one.jsonBody as unknown[]).length, 1);
+  setAnalyser(null);
+});
+
+test("Phase 3: each comment gets a sentiment and key phrases, with the reviewer's name", async () => {
+  const store = new MemoryStore();
+  setStore(store);
+  const seen: string[] = [];
+  setAnalyser(async (text) => {
+    seen.push(text);
+    return { sentiment: "negative", scores: { positive: 0.01, neutral: 0.04, negative: 0.95 }, keyPhrases: ["dry chicken", "too much salt"] };
+  });
+  const msg = (o: object) => Buffer.from(JSON.stringify(o));
+  await storeReview(msg({ recipeId: "abc", recipeName: "Keto Chicken", diet: "keto", rating: 1, comment: "Dry chicken and too much salt.", reviewer: "octocat", createdAt: "2026-11-20T10:00:00Z" }), ctx("storeReview", { messageId: "p1" }));
+  await storeReview(msg({ recipeId: "abc", rating: 4, createdAt: "2026-11-20T11:00:00Z" }), ctx("storeReview", { messageId: "p2" }));
+  const p1 = store.reviews.get("p1")!, p2 = store.reviews.get("p2")!;
+  assert.deepEqual([p1.reviewer, p1.sentiment, p1.keyPhrases], ["octocat", "negative", ["dry chicken", "too much salt"]]);
+  assert.equal(p1.scores?.negative, 0.95);
+  assert.deepEqual([p2.reviewer, p2.sentiment], ["anonymous", undefined]);   // no comment: nothing to analyse
+  assert.deepEqual(seen, ["Dry chicken and too much salt."]);
+  const list = (await listReviews(new HttpRequest({ method: "GET", url: "http://localhost/api/reviews" }), ctx("reviews"))).jsonBody as { id: string; sentiment?: string; reviewer?: string }[];
+  assert.deepEqual(list.map((r) => [r.id, r.reviewer, r.sentiment ?? "none"]), [["p2", "anonymous", "none"], ["p1", "octocat", "negative"]]);
+  setAnalyser(null);
+});
+
+test("Phase 3: if AI Language refuses, the review is still stored, without a sentiment", async () => {
+  const store = new MemoryStore();
+  setStore(store);
+  setAnalyser(async () => { throw new LanguageError(403, "AI Language refused: no role yet, or the free month is used up"); });
+  await storeReview(Buffer.from(JSON.stringify({ recipeId: "abc", rating: 5, comment: "Lovely", reviewer: "octocat" })), ctx("storeReview", { messageId: "f1" }));
+  const f1 = store.reviews.get("f1")!;
+  assert.equal(f1.comment, "Lovely");
+  assert.equal(f1.sentiment, null);
+  // With no LANGUAGE_ENDPOINT at all, the real analyser says so instead of calling anything.
+  setAnalyser(null);
+  delete process.env.LANGUAGE_ENDPOINT;
+  await storeReview(Buffer.from(JSON.stringify({ recipeId: "abc", rating: 5, comment: "Lovely" })), ctx("storeReview", { messageId: "f2" }));
+  assert.equal(store.reviews.get("f2")?.sentiment, null);
 });
 
 test("a missing Cosmos DB data role answers 403, any other failure 500", async () => {

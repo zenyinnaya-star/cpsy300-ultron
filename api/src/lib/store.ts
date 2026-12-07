@@ -1,4 +1,4 @@
-// CPSY 300 Team Project, Phase 2 — GIVEN CODE. Copy this file into your repository exactly where the starter
+// CPSY 300 Team Project, Phase 3 — GIVEN CODE. Copy this file into your repository exactly where the starter
 // zip puts it. You may change it, but explain any change in your report.
 
 // Where the data lives. The functions only talk to the Store interface, so the tests can swap
@@ -131,7 +131,8 @@ export class CosmosStore implements Store {
         recipeId ? { partitionKey: recipeId } : {},
       )
       .fetchAll();
-    return resources.map(({ id, recipeId, recipeName, diet, rating, comment, createdAt }) => ({ id, recipeId, recipeName, diet, rating, comment, createdAt }));
+    return resources.map(({ id, recipeId, recipeName, diet, rating, comment, createdAt, reviewer, sentiment, scores, keyPhrases }) =>
+      ({ id, recipeId, recipeName, diet, rating, comment, createdAt, reviewer, sentiment, scores, keyPhrases }));
   }
 }
 
