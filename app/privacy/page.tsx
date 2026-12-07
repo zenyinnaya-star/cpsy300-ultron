@@ -56,7 +56,7 @@ export default function PrivacyPage() {
       <section className="space-y-1">
         <h2 className="text-xl font-semibold">Your choices</h2>
         <p>
-          You can see all your reviews on the dashboard. To have a review deleted, or to ask what we hold about you, email our privacy contact,
+          You can see the latest reviews on the dashboard. To have a review deleted, or to ask what we hold about you, email our privacy contact,
           Zabdiel Enyinnaya (zabdiel.Maduakolam@edu.sait.ca). We will answer within 30 days. You do not have to sign in to view the dashboard; only sending a review needs a sign-in.
         </p>
       </section>
