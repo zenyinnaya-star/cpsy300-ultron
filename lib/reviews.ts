@@ -1,4 +1,4 @@
-// CPSY 300 Team Project, Phase 2 — GIVEN CODE. Copy this file into your repository exactly where the starter
+// CPSY 300 Team Project, Phase 3 — GIVEN CODE. Copy this file into your repository exactly where the starter
 // zip puts it. You may change it, but explain any change in your report.
 
 // Puts a review on the Service Bus queue. Signs in with the container app's managed identity —
@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 let client: ServiceBusClient | null = null;
 
 export async function sendReview(review: {
-  recipeId: string; recipeName: string; diet: string; rating: number; comment: string;
+  recipeId: string; recipeName: string; diet: string; rating: number; comment: string; reviewer: string;
 }) {
   const ns = process.env.SERVICEBUS_NAMESPACE;            // e.g. sb-cpsy300-team1.servicebus.windows.net
   const queue = process.env.REVIEWS_QUEUE ?? "reviews";
