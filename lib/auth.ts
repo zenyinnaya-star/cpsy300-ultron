@@ -1,3 +1,12 @@
+// CPSY 300 Team Project, Phase 3 — GIVEN CODE, with one change (explained in our report).
+// Change: the sign-in name is read from the GitHub "urn:github:login" claim first, because the
+// "x-ms-client-principal-name" header can be empty for GitHub and the old fallback picked an ID-style value.
+
+// Who is signed in? The container app's built-in sign-in (Authentication → GitHub) answers that.
+// It handles the whole GitHub sign-in BEFORE a request reaches this app, then adds headers that say who
+// the visitor is. The app never sees a password or the GitHub client secret.
+// These headers can be trusted only while Authentication is ON: the platform removes any copy a visitor
+// tries to send. With Authentication off, anyone could send them — never switch it off in production.
 import { headers } from "next/headers";
 
 export type User = { name: string; provider: string };
