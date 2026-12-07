@@ -1,36 +1,13 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Recipe Insights (team ultron, CPSY 300 Phase 3)
 
-## Getting Started
+A recipe dashboard on Azure. Visitors search recipes, sign in with GitHub and send a review.
+Each review goes on a Service Bus queue. A function asks Azure AI Language for the comment's
+mood and key phrases, then saves the result in Cosmos DB. The dashboard shows it.
 
-First, run the development server:
+- `app/`, `lib/`: the Next.js website (Azure Container Apps, GitHub sign-in built in)
+- `api/`: the Azure Functions back end (`storeReview`, recipe and review API) with its tests
+- `app/privacy/page.tsx`: what we keep, where it is stored and for how long
+- `docs/TEARDOWN.md`: how we delete everything after the presentation
+- `.github/workflows/`: deploys the website and the API when `main` changes
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run the API tests: `cd api && npm ci && npm test`. Run the website: `npm ci && npm run dev`.
