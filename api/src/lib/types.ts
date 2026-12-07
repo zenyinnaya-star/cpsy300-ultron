@@ -1,4 +1,4 @@
-// CPSY 300 Team Project, Phase 2 — GIVEN CODE. Copy this file into your repository exactly where the starter
+// CPSY 300 Team Project, Phase 3 — GIVEN CODE. Copy this file into your repository exactly where the starter
 // zip puts it. You may change it, but explain any change in your report.
 
 // The shapes of the data the back end stores and returns.
@@ -49,6 +49,11 @@ export type Review = {
   rating: number;        // 1 to 5
   comment: string;
   createdAt: string;
+  // Phase 3
+  reviewer?: string;     // the signed-in GitHub name
+  sentiment?: "positive" | "neutral" | "negative" | "mixed" | null;   // null = AI Language failed
+  scores?: { positive: number; neutral: number; negative: number };  // 0 to 1 each
+  keyPhrases?: string[]; // up to five
 };
 
 export type RecipeQuery = { diet?: string; q?: string; page: number; pageSize: number };
